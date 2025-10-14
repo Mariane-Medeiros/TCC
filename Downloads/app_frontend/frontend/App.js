@@ -21,62 +21,33 @@ export default function App() {
     }
   };
 
-async function enviarImagem() {
-  try {
-    // Solicita permissão para usar a câmera
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      alert("Permissão de câmera negada!");
+  // Enviar imagem para o servidor
+  const sendImage = async () => {
+    if (!image) {
+      alert("Escolha ou tire uma foto primeiro!");
       return;
     }
 
-    // Abrir câmera
-    let result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      quality: 1,
-    });
-
-    console.log("Resultado da câmera:", result);
-
-    if (result.canceled) {
-      console.log("Usuário cancelou a foto");
-      return;
-    }
-
-    console.log("Foto tirada com sucesso!");
-
-    const file = result.assets[0];
     const formData = new FormData();
     formData.append("file", {
-      uri: file.uri,
-      name: "imagem.jpg",
+      uri: image,
       type: "image/jpeg",
+      name: "foto.jpg",
     });
 
-    // Envia para o backend
-    const response = await fetch("https://meu-backend.onrender.com/predict", {
-      method: "POST",
-      body: formData,
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
-
-    console.log("Status HTTP:", response.status);
-
-    if (response.ok) {
-      const data = await response.json();
-      console.log("Resposta do servidor:", data);
-    } else {
-      const text = await response.text();
-      console.error("Erro do backend:", response.status, text);
+    try {
+      setLoading(true);
+      const response = await axios.post("https://app-ia-gr9k.onrender.com/predict", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      setResult(response.data);
+    } catch (error) {
+      console.log(error);
+      alert("Erro ao enviar imagem");
+    } finally {
+      setLoading(false);
     }
-
-  } catch (error) {
-    console.error("Erro no envio:", error);
-  }
-}
-
+  };
 
   return (
     <View style={styles.container}>
@@ -88,7 +59,7 @@ async function enviarImagem() {
         <Image source={{ uri: image }} style={styles.preview} />
       )}
 
-      <Button title="🚀 Enviar para Classificação" onPress={enviarImagem} disabled={loading} />
+      <Button title="🚀 Enviar para Classificação" onPress={sendImage} disabled={loading} />
 
       {loading && <ActivityIndicator size="large" style={{ marginTop: 20 }} />}
 
